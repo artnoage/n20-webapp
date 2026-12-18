@@ -213,15 +213,13 @@
       }
       if (src) {
         cost += this._elevationClimbCost(src, x, y);
-        if (src[0] !== x && src[1] !== y) {
-          cost += 0.1;
-        }
       }
       return cost;
     }
 
     _heuristic(cx, cy, dx, dy) {
-      return Math.hypot(cx - dx, cy - dy);
+      // Chebyshev: a diagonal square costs the same 5 feet as an orthogonal one.
+      return Math.max(Math.abs(cx - dx), Math.abs(cy - dy));
     }
 
     _diagonalClear(x, y, dx, dy, allowSqueeze, doorNavigation) {
@@ -245,7 +243,7 @@
           adj2 = true;
         }
       }
-      return adj1 || adj2;
+      return adj1 && adj2;
     }
 
     _getNeighbors(x, y, doorNavigation) {

@@ -438,10 +438,9 @@ function computeLocalPathResponse(from, to, accumulatedPath) {
   });
   // Path cost accounting must use integer GRID units to match server
   // Movement.to_dict() and processMovementData's
-  // `(original_budget - budget) * 5` display math. Do not use
-  // `_baseMoveCost(..., src)` — that adds a 0.1 diagonal A* nudge which
-  // leaks into the "XXft" label as trailing decimals. Elevation climb cost
-  // is added separately (it is a real movement cost, not a nudged heuristic).
+  // `(original_budget - budget) * 5` display math. A diagonal step costs
+  // one square, the same as an orthogonal step. Elevation climb cost
+  // is added separately (it is a real movement cost).
   let spentGrids = 0;
   let climbGrids = 0;
   for (let i = 1; i < path.length; i++) {

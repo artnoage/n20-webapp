@@ -204,4 +204,64 @@ describe('PathCompute elevation costs (mirror of SnapshotPathCompute)', () => {
     expect(rampPc.computePath(0, 0, 1, 0)).toEqual([[0, 0], [1, 0]]);
     expect(rampPc._baseMoveCost(1, 0, [0, 0])).toBeCloseTo(1, 5);
   });
+
+  // Same 8-neighbour order as path_compute.js DIR_OFFSETS.
+  const GRID_DIRS = [
+    [-1, -1], [-1, 0], [-1, 1],
+    [0, -1], [0, 1],
+    [1, -1], [1, 0], [1, 1],
+  ];
+
+  function gridSnapshot(w, h, blockedKeys) {
+    const blocked = new Set(blockedKeys);
+    const pass = [];
+    const blockedArr = [];
+    const empty = [];
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const here = blocked.has(`${x},${y}`);
+        blockedArr.push(here);
+        empty.push(false);
+        let bits = 0;
+        if (!here) {
+          GRID_DIRS.forEach((off, di) => {
+            const nx = x + off[0];
+            const ny = y + off[1];
+            if (nx < 0 || ny < 0 || nx >= w || ny >= h) return;
+            if (blocked.has(`${nx},${ny}`)) return;
+            bits |= 1 << di;
+          });
+        }
+        pass.push(bits);
+      }
+    }
+    return {
+      width: w,
+      height: h,
+      feet_per_grid: 5,
+      entity: {},
+      difficult: empty,
+      hazard: empty.slice(),
+      door: empty.slice(),
+      blocked: blockedArr,
+      pass_normal: pass,
+      pass_squeeze: pass.slice(),
+    };
+  }
+
+  test('a diagonal step costs one square, so 30 feet reaches six diagonals', () => {
+    const pc = new PathCompute(PathfindingCostMap.fromSnapshot(gridSnapshot(8, 8, [])));
+    expect(pc._baseMoveCost(1, 1, [0, 0])).toBe(1);
+    const path = pc.computePath(0, 0, 6, 6, { available_movement_cost: 30 });
+    expect(path[path.length - 1]).toEqual([6, 6]);
+    expect(path.length - 1).toBe(6);
+  });
+
+  test('a diagonal cannot cut the corner of one wall', () => {
+    const pc = new PathCompute(PathfindingCostMap.fromSnapshot(gridSnapshot(5, 5, ['2,2'])));
+    const path = pc.computePath(1, 2, 2, 1);
+    expect(path[0]).toEqual([1, 2]);
+    expect(path[1]).not.toEqual([2, 1]);
+    expect(path[path.length - 1]).toEqual([2, 1]);
+  });
 });
